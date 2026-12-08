@@ -1,0 +1,22 @@
+import sys
+from awsglue.utils import getResolvedOptions
+from pyspark.context import SparkContext
+from awsglue.context import GlueContext
+from awsglue.job import Job
+
+args = getResolvedOptions(sys.argv, ['JOB_NAME'])
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+job = Job(glueContext)
+job.init(args['JOB_NAME'], args)
+
+# 1. Odczyt CSV
+input_path = "s3://projekt-inz-672726205591-eu-central-1-an/raw-csv/"
+df = spark.read.option("header", "true").option("inferSchema", "true").csv(input_path)
+
+# 2. Zapis z partycjonowaniem po kolumnie VendorID
+output_path = "s3://projekt-inz-672726205591-eu-central-1-an/parquet-partitioned/"
+df.write.mode("overwrite").partitionBy("VendorID").parquet(output_path)
+
+job.commit()
